@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.panel.json",
+  "compilerOptions": {
+    "noImplicitAny": false
+  }
+}

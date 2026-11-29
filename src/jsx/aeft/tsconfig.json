@@ -1,0 +1,5 @@
+{
+  "extends": "../../../tsconfig.jsx.json",
+  "include": ["../global.d.ts", "./**/*"],
+  "exclude": ["./lib/**"]
+}

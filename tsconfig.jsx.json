@@ -1,0 +1,39 @@
+{
+  "compilerOptions": {
+    "target": "es5",
+    "noLib": true,
+    "strict": true,
+    "noEmit": true,
+    "module": "esnext",
+    "moduleResolution": "node10",
+    "forceConsistentCasingInFileNames": true,
+    "types": [
+      "types-for-adobe/AfterEffects/22.0",
+      "types-for-adobe/shared/PlugPlugExternalObject",
+      "types-for-adobe/shared/global"
+    ]
+  },
+  "include": [
+    "./src/jsx/**/*",
+    "./src/js/core/**/*",
+    "./src/shared/ns.ts",
+    "./src/shared/universals.d.ts"
+  ],
+  "exclude": [
+    "./src/jsx/lib/**",
+    // Panel-only: needs DOM + Node typings, never runs inside ExtendScript.
+    "./src/js/core/tileRenderer.ts",
+    // Panel-only: imports `geojson` types and uses ES5 Array helpers that the
+    // ExtendScript lib definitions (noLib) do not provide. The host has its own
+    // ES3-safe GeoJSON walking in src/jsx/aeft/draw.ts.
+    "./src/js/core/geo.ts",
+    // Panel-only: starts a Node loopback HTTP server (DOM + node:http).
+    "./src/js/core/localProxy.ts",
+    // Panel-only: fetches Terrarium PNGs and decodes them on a DOM canvas, then
+    // writes files through node:fs. The host never touches it.
+    "./src/js/core/heightmapRenderer.ts",
+    // Panel-only: drives an offscreen MapLibre map and writes PNGs through
+    // node:fs. The host only ever sees the rendered frame paths.
+    "./src/js/core/sequenceRenderer.ts"
+  ]
+}

@@ -1,0 +1,798 @@
+@use "../variables.scss" as *;
+
+html,
+body {
+  height: 100%;
+  background: $darkest;
+}
+
+#app {
+  height: 100%;
+}
+
+.ml-app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 420px;
+  background: $darkest;
+  color: $font;
+  font-size: 11px;
+  overflow: hidden;
+}
+
+/* -- search ---------------------------------------------------------------- */
+
+.ml-search {
+  position: relative;
+  padding: 6px 8px;
+  background: $darker;
+  border-bottom: 1px solid #1b1b1f;
+  flex: 0 0 auto;
+  z-index: 5;
+}
+
+.ml-search-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ml-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 4px;
+  border: 1px solid $dark;
+  background: #1b1b20;
+  color: #ececf2;
+  font-size: 11px;
+  outline: none;
+}
+
+.ml-input:focus {
+  border-color: $active;
+}
+
+.ml-input::placeholder {
+  color: #6f6f7a;
+}
+
+.ml-icon-btn {
+  width: 20px;
+  height: 20px;
+  line-height: 1;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: $highlight;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.ml-icon-btn:hover {
+  background: $dark;
+  color: #fff;
+}
+
+.ml-spinner {
+  width: 11px;
+  height: 11px;
+  border: 2px solid #4a4a55;
+  border-top-color: $changed;
+  border-radius: 50%;
+  animation: ml-spin 0.7s linear infinite;
+}
+
+@keyframes ml-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ml-results {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 36px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #1d1d23;
+  border: 1px solid $dark;
+  border-radius: 5px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+  max-height: 220px;
+  overflow: auto;
+  z-index: 40;
+}
+
+.ml-result {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 5px 6px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #e6e6ee;
+  text-align: left;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.ml-result:hover {
+  background: $dark;
+}
+
+.ml-result-icon {
+  width: 14px;
+  text-align: center;
+}
+
+.ml-result-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ml-result-text strong {
+  font-weight: 600;
+}
+
+.ml-result-text .ml-dim {
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ml-result-error {
+  padding: 6px;
+  color: $warning;
+}
+
+.ml-search-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.ml-search-selected {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: $highlight;
+}
+
+/* -- map stage ------------------------------------------------------------- */
+
+.ml-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 190px;
+  overflow: hidden;
+  background: #101014;
+  /* No container queries here on purpose: AE's CEF Chromium does not support
+     `cqw`/`cqh` reliably, which collapsed the viewfinder below to a 0x0 dot.
+     The frame's pixel size is computed in App.tsx and applied inline. */
+}
+
+.ml-map {
+  position: absolute;
+  inset: 0;
+}
+
+/*
+ * Composition frame: everything inside it is what AE will render.
+ *
+ * Width/height come from App.tsx (92% of the stage width / 78% of its height at
+ * the active comp's exact aspect ratio). Only centring and looks live here, so
+ * the guide can never depend on a CSS feature the host's Chromium may lack.
+ */
+.ml-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border: 1px dashed rgba(255, 255, 255, 0.72);
+  box-shadow: 0 0 0 200vmax rgba(8, 8, 10, 0.46), inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.ml-frame-label {
+  position: absolute;
+  top: -15px;
+  left: 0;
+  font-size: 9px;
+  color: rgba(255, 255, 255, 0.5);
+  letter-spacing: 0.04em;
+}
+
+.ml-map .maplibregl-ctrl-group {
+  background: $darker;
+  box-shadow: none;
+}
+
+.ml-map .maplibregl-ctrl-group button + button {
+  border-top: 1px solid $dark;
+}
+
+.ml-map .maplibregl-ctrl-group button span {
+  filter: invert(0.85);
+}
+
+.ml-map .maplibregl-ctrl-attrib {
+  background: rgba(20, 20, 24, 0.72);
+  font-size: 9px;
+}
+
+.ml-map .maplibregl-ctrl-attrib a {
+  color: $highlight;
+}
+
+/* -- style bar ------------------------------------------------------------- */
+
+.ml-stylebar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  background: $darker;
+  border-top: 1px solid #1b1b1f;
+  flex: 0 0 auto;
+  z-index: 4;
+}
+
+.ml-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid $dark;
+  background: #1b1b20;
+  color: #e6e6ee;
+  font-size: 11px;
+  outline: none;
+}
+
+.ml-stylebar-right {
+  display: flex;
+  gap: 5px;
+}
+
+.ml-popover {
+  position: absolute;
+  right: 8px;
+  bottom: 34px;
+  width: 210px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: #1d1d23;
+  border: 1px solid $dark;
+  border-radius: 6px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
+  z-index: 30;
+}
+
+.ml-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ml-row span:first-child {
+  width: 44px;
+  color: $highlight;
+}
+
+.ml-row input[type="color"] {
+  width: 26px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid $dark;
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ml-popover-reset {
+  align-self: flex-start;
+}
+
+/* -- draw border shape style ---------------------------------------------- */
+
+.ml-shape-style {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.ml-shape-style .ml-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ml-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  border: 1px solid rgba(0, 0, 0, 0.55);
+}
+
+/* Drops below its button instead of the popover's usual above-the-bar spot. */
+.ml-shape-pop {
+  top: 22px;
+  right: 0;
+  bottom: auto;
+  width: 224px;
+}
+
+/*
+ * Inside the Route drawer the strip sits near the panel's left edge, so a
+ * right-aligned popover would hang off the side and get clipped. Anchoring to
+ * the button's left edge makes it open inwards instead.
+ */
+.ml-shape-pop-left {
+  left: 0;
+  right: auto;
+}
+
+.ml-input-num {
+  width: 44px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  border: 1px solid $dark;
+  background: #131318;
+  color: #e6e6ee;
+  font-size: 11px;
+  outline: none;
+}
+
+/* The Finalize tile cap needs room for four digits. */
+.ml-input-cap {
+  width: 68px;
+  flex: 0 0 auto;
+}
+
+.ml-shape-pop .ml-dim {
+  color: rgba(230, 230, 238, 0.55);
+  font-size: 10px;
+}
+
+/* -- BYOK settings popover ------------------------------------------------- */
+
+.ml-settings {
+  width: 268px;
+  gap: 6px;
+}
+
+.ml-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ml-field-label {
+  color: $highlight;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+
+.ml-input-text {
+  width: 100%;
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid $dark;
+  background: #131318;
+  color: #e6e6ee;
+  font-size: 11px;
+}
+
+.ml-input-text:focus {
+  outline: none;
+  border-color: $active;
+}
+
+.ml-hint {
+  margin: 0 0 2px;
+  font-size: 9px;
+  line-height: 1.35;
+  color: #8b8b98;
+}
+
+/* -- Finalize mode toggle ------------------------------------------------- */
+
+.ml-mode-toggle {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ml-mode-option {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 7px;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 5px;
+  border: 1px solid $dark;
+  background: #131318;
+  color: #d8d8e2;
+}
+
+.ml-mode-option:hover {
+  border-color: #3a3a44;
+}
+
+.ml-mode-title {
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.ml-mode-note {
+  font-size: 9px;
+  line-height: 1.3;
+  color: #8b8b98;
+}
+
+.ml-mode-on {
+  border-color: $active;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.ml-mode-on .ml-mode-title {
+  color: $highlight;
+}
+
+.ml-mode-on .ml-mode-note {
+  color: #b9b9c6;
+}
+
+.ml-settings-actions {
+  display: flex;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+/* Dot marks the gear when a key or custom URL is saved. */
+.ml-btn-dot {
+  position: relative;
+}
+
+.ml-btn-dot::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #f2b134;
+}
+
+/* -- buttons --------------------------------------------------------------- */
+
+.ml-btn {
+  font-size: 11px;
+  padding: 4px 9px;
+  border: 1px solid $dark;
+  border-radius: 4px;
+  background: $dark;
+  color: #e9e9ee;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.ml-btn:hover:not(:disabled) {
+  background: #4f4f57;
+  border-color: #5a5a63;
+}
+
+.ml-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.ml-btn-mini {
+  padding: 3px 7px;
+  font-size: 10px;
+}
+
+.ml-btn-on {
+  background: $active;
+  border-color: $active;
+  color: #eef4fb;
+}
+
+.ml-btn-primary {
+  background: $primary;
+  border-color: $primary;
+  color: #101014;
+  font-weight: 600;
+}
+
+.ml-btn-primary:hover:not(:disabled) {
+  background: #9c8266;
+  border-color: #9c8266;
+}
+
+.ml-btn-accent {
+  background: $active;
+  border-color: $active;
+  color: #eef4fb;
+  font-weight: 600;
+}
+
+.ml-btn-accent:hover:not(:disabled) {
+  background: #2b78b8;
+  border-color: #2b78b8;
+}
+
+.ml-btn-danger {
+  background: $error;
+  border-color: $error;
+  color: #fff;
+  font-weight: 600;
+}
+
+.ml-btn-danger:hover:not(:disabled) {
+  background: #f26852;
+  border-color: #f26852;
+}
+
+/* -- progress, status, dock, footer --------------------------------------- */
+
+.ml-progress {
+  height: 3px;
+  background: #17171b;
+  flex: 0 0 auto;
+}
+
+.ml-progress-fill {
+  height: 100%;
+  background: $changed;
+  transition: width 0.15s linear;
+}
+
+.ml-status {
+  padding: 4px 9px;
+  color: #d6d6dd;
+  line-height: 1.4;
+  word-break: break-word;
+  white-space: pre-wrap;
+  max-height: 46px;
+  overflow: auto;
+  flex: 0 0 auto;
+}
+
+/* MapLibre failures (worker, WebGL, 4xx tiles) — visible without DevTools. */
+.ml-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 4px 6px 4px 9px;
+  background: #3a1416;
+  border-top: 1px solid #6b2226;
+  border-bottom: 1px solid #6b2226;
+  color: #ffb4b8;
+  flex: 0 0 auto;
+  max-height: 54px;
+  overflow: auto;
+}
+
+.ml-alert-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ml-alert-line {
+  font-size: 10px;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml-alert .ml-icon-btn {
+  color: #ffb4b8;
+  flex: 0 0 auto;
+}
+
+.ml-dock {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 5px 8px 7px;
+  background: $darker;
+  border-top: 1px solid #1b1b1f;
+  flex: 0 0 auto;
+}
+
+/* New Mapcomp + its preset caret, with the popover anchored to the group. */
+.ml-newcomp {
+  position: relative;
+  display: inline-flex;
+}
+
+.ml-newcomp .ml-btn-primary:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.ml-btn-caret {
+  padding: 4px 5px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: 1px solid rgba(0, 0, 0, 0.35);
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.ml-comp-pop {
+  top: 26px;
+  left: 0;
+  right: auto;
+  bottom: auto;
+  width: 246px;
+  z-index: 40;
+}
+
+.ml-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ml-select-mini {
+  padding: 2px 4px;
+  font-size: 10px;
+}
+
+/* -- route drawer ---------------------------------------------------------- */
+
+.ml-route {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px 8px 8px;
+  background: $darker;
+  border-bottom: 1px solid #1b1b1f;
+  flex: 0 0 auto;
+  z-index: 6;
+}
+
+.ml-route-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.ml-route-head .ml-icon-btn {
+  margin-left: auto;
+}
+
+.ml-route-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ml-route-options {
+  flex-wrap: wrap;
+}
+
+.ml-route-actions {
+  justify-content: space-between;
+}
+
+.ml-route-draw {
+  margin-left: auto;
+}
+
+.ml-mode-toggle {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.ml-row-inline {
+  gap: 4px;
+}
+
+.ml-row-inline span:first-child,
+.ml-row-inline > span {
+  width: auto;
+  color: $highlight;
+}
+
+.ml-place {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ml-place-tag {
+  width: 12px;
+  flex: 0 0 auto;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: $highlight;
+}
+
+.ml-place .ml-input {
+  min-width: 0;
+}
+
+.ml-route-swap {
+  flex: 0 0 auto;
+  padding: 3px 5px;
+}
+
+.ml-results-compact {
+  left: 0;
+  right: 0;
+  top: 26px;
+  max-height: 132px;
+  z-index: 30;
+}
+
+/* Reveals the API key in the settings popover. */
+.ml-field-with-action {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.ml-field-with-action .ml-input-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ml-foot {
+  display: flex;
+  gap: 9px;
+  padding: 3px 9px 5px;
+  color: #7d7d88;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
+  border-top: 1px solid #16161a;
+}
+
+.ml-dim {
+  color: #7d7d88;
+  margin-left: auto;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: #17171b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: $dark;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #55555f;
+}

@@ -1,0 +1,41 @@
+# dependencies
+node_modules
+
+# build output
+dist
+dist-ssr
+*.tsbuildinfo
+coverage
+
+# local config / env
+*.local
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+
+# tooling & temp files
+.tmp/
+.media
+
+# external reference package (not part of this project)
+com.markusbergelt.geolayers3/
+ARCHITECTURE_AUDIT.md
+
+# logs
+*.log
+yarn-error.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo

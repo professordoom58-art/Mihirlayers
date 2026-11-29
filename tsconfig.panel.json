@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@esTypes/*": ["./src/js/lib/cep/es-types"]
+    }
+  },
+  "include": ["./src/js/**/*", "./src/shared/**/*"],
+  "exclude": ["./src/jsx"]
+}
