@@ -1,0 +1,137 @@
+name: Build & Release Mihirlayers
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run verification gates
+        run: |
+          npm run typecheck
+          npm run verify:projection
+          npm run verify:route
+          npm run verify:ui
+
+      - name: Build CEP extension
+        run: npm run build
+
+      - name: Verify ES3 host bundle
+        run: |
+          test -f dist/cep/jsx/index.js
+          test -f dist/cep/CSXS/manifest.xml
+
+      - name: Package ready-to-use ZIP
+        shell: bash
+        run: |
+          TAG="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+
+          STAGE="release_stage"
+          ZIP_NAME="Mihirlayers-${TAG}.zip"
+          echo "ZIP_NAME=$ZIP_NAME" >> "$GITHUB_ENV"
+
+          rm -rf "$STAGE" "$ZIP_NAME"
+          mkdir -p "$STAGE/Mihirlayers"
+
+          # Copy compiled CEP extension
+          cp -r dist/cep/. "$STAGE/Mihirlayers/"
+
+          # Windows one-click PlayerDebugMode enabler (AE 2020 through 2026+)
+          cat << 'EOF' > "$STAGE/Enable-Debug-Windows.reg"
+          Windows Registry Editor Version 5.00
+
+          [HKEY_CURRENT_USER\Software\Adobe\CSXS.10]
+          "PlayerDebugMode"="1"
+
+          [HKEY_CURRENT_USER\Software\Adobe\CSXS.11]
+          "PlayerDebugMode"="1"
+
+          [HKEY_CURRENT_USER\Software\Adobe\CSXS.12]
+          "PlayerDebugMode"="1"
+
+          [HKEY_CURRENT_USER\Software\Adobe\CSXS.13]
+          "PlayerDebugMode"="1"
+
+          [HKEY_CURRENT_USER\Software\Adobe\CSXS.14]
+          "PlayerDebugMode"="1"
+          EOF
+
+          # macOS one-click PlayerDebugMode enabler
+          cat << 'EOF' > "$STAGE/Enable-Debug-Mac.command"
+          #!/bin/bash
+          for v in 10 11 12 13 14; do
+            defaults write com.adobe.CSXS.$v PlayerDebugMode 1
+          done
+          echo "CEP PlayerDebugMode enabled for Adobe After Effects. Restart AE."
+          EOF
+          chmod +x "$STAGE/Enable-Debug-Mac.command"
+
+          # Plain-text install guide inside the ZIP
+          cat << 'EOF' > "$STAGE/INSTALL.txt"
+          Mihirlayers — Quick Install Guide
+          =================================
+
+          1. Enable unsigned CEP extensions (one-time setup):
+             - Windows: Double-click "Enable-Debug-Windows.reg" and click Yes.
+             - macOS:   Double-click "Enable-Debug-Mac.command" (or run in Terminal).
+
+          2. Copy the "Mihirlayers" folder into your Adobe CEP extensions directory:
+             - Windows: C:\Program Files (x86)\Common Files\Adobe\CEP\extensions\
+             - macOS:   /Library/Application Support/Adobe/CEP/extensions/
+
+          3. Restart Adobe After Effects and open:
+             Window > Extensions > Mihirlayers
+          EOF
+
+          (cd "$STAGE" && zip -r "../$ZIP_NAME" .)
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES=$(cat << 'EOF'
+          ### Quick Install (No Build Required)
+          1. Download and unzip **`Mihirlayers-${{ env.RELEASE_TAG }}.zip`**.
+          2. **Enable unsigned CEP extensions (one-time):**
+             - **Windows:** Double-click `Enable-Debug-Windows.reg` → click **Yes**.
+             - **macOS:** Run `Enable-Debug-Mac.command`.
+          3. **Copy the `Mihirlayers` folder** into your Adobe CEP extensions folder:
+             - **Windows:** `C:\Program Files (x86)\Common Files\Adobe\CEP\extensions\`
+             - **macOS:** `/Library/Application Support/Adobe/CEP/extensions/`
+          4. Restart After Effects and open **Window > Extensions > Mihirlayers**.
+          EOF
+          )
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$ZIP_NAME" --clobber
+          else
+            gh release create "$RELEASE_TAG" "$ZIP_NAME" \
+              --title "Mihirlayers $RELEASE_TAG" \
+              --notes "$NOTES"
+          fi
